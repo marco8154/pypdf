@@ -21,6 +21,7 @@ from pypdf.generic import (
     DictionaryObject,
     EncodedStreamObject,
     FloatObject,
+    IndirectObject,
     NameObject,
     NullObject,
     NumberObject,
@@ -860,3 +861,37 @@ def test_font_get_advance(encoding: str | dict[int, str], data: bytes, expected:
     )
 
     assert advance == expected
+
+
+@pytest.mark.parametrize(
+    ("width", "expected_messages"),
+    [
+        pytest.param(NullObject(), ["Expected numeric value for width, got NullObject. Ignoring it."], id="null"),
+        pytest.param(NameObject("/A"), ["Expected numeric value for width, got /A. Ignoring it."], id="name"),
+        pytest.param(TextStringObject("a"), ["Expected numeric value for width, got a. Ignoring it."], id="string"),
+        pytest.param(
+            IndirectObject(999, 0, PdfReader(RESOURCE_ROOT / "crazyones.pdf")),
+            ["Object 999 0 not defined.", "Expected numeric value for width, got None. Ignoring it."],
+            id="missing-object",
+        ),
+    ],
+)
+def test_font__collect_tt_t1_character_widths__width_not_a_number(
+        caplog: pytest.LogCaptureFixture,
+        width: PdfObject,
+        expected_messages: list[str],
+) -> None:
+    """A /Widths entry which is not a number is reported and skipped, the other widths are kept."""
+    font_resource = DictionaryObject({
+        NameObject("/Widths"): ArrayObject([NumberObject(42), width, NumberObject(43)]),
+        NameObject("/FirstChar"): NumberObject(65),
+    })
+    current_widths: dict[str, float] = {}
+    Font._collect_tt_t1_character_widths(
+        pdf_font_dict=font_resource,
+        char_map={},
+        encoding={},
+        current_widths=current_widths,
+    )
+    assert current_widths == {"A": 42, "C": 43}
+    assert caplog.messages == expected_messages

@@ -198,6 +198,14 @@ class Font:
                     limit=MAX_SIMPLE_FONT_CHARACTER_CODE
                 )
                 break
+            width = width.get_object()
+            if not isinstance(width, (int, float)):
+                logger_warning(
+                    "Expected numeric value for width, got %(width)s. Ignoring it.",
+                    source=__name__,
+                    width=width,
+                )
+                continue
             current_widths[chr(character_code)] = (
                 int(width) if width_scale is None else float(width) * width_scale
             )
