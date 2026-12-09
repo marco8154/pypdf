@@ -1633,6 +1633,30 @@ def test_outline__goto_action_without_d_strict():
 
 
 @pytest.mark.parametrize(
+    "path",
+    [
+        pytest.param(("/Dests",), id="dests"),
+        pytest.param(("/Names",), id="names"),
+        pytest.param(("/Names", "/Dests"), id="names-dests"),
+    ],
+)
+def test_get_named_destinations__tree_reference_to_missing_object(path):
+    """A destination tree referencing a missing object is ignored."""
+    writer = PdfWriter()
+    writer.add_blank_page(width=72, height=72)
+    node = writer.root_object
+    for key in path[:-1]:
+        node[NameObject(key)] = DictionaryObject()
+        node = node[key]
+    node[NameObject(path[-1])] = IndirectObject(999, 0, writer)
+    stream = BytesIO()
+    writer.write(stream)
+    stream.seek(0)
+
+    assert PdfReader(stream).named_destinations == {}
+
+
+@pytest.mark.parametrize(
     ("key", "value", "expected"),
     [
         pytest.param(

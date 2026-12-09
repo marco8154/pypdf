@@ -561,11 +561,11 @@ class PdfDocCommon(ABC):
         catalog = self.root_object
         candidate: PdfObject | None = None
         if CatalogAttributes.DESTS in catalog:
-            candidate = catalog[CatalogAttributes.DESTS].get_object()
+            candidate = catalog[CatalogAttributes.DESTS]
         elif CatalogAttributes.NAMES in catalog:
-            names = catalog[CatalogAttributes.NAMES].get_object()
+            names = catalog[CatalogAttributes.NAMES]
             if isinstance(names, DictionaryObject) and CatalogAttributes.DESTS in names:
-                candidate = names[CatalogAttributes.DESTS].get_object()
+                candidate = names[CatalogAttributes.DESTS]
         if candidate is None:
             return None
         if not isinstance(candidate, DictionaryObject):
