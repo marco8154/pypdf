@@ -1407,8 +1407,16 @@ class PdfWriter(PdfDocCommon):
         self._root_object = reader.root_object.clone(self)
         self._pages = self._root_object.raw_get("/Pages")
 
-        trailer_size = cast(int, reader.trailer["/Size"])
-        if len(self._objects) > trailer_size:
+        trailer_size = reader.trailer.get("/Size")
+        if not isinstance(trailer_size, int):
+            if self.strict:
+                raise PdfReadError(f"Trailer /Size is missing or not an integer: {trailer_size!r}")
+            logger_warning(
+                "Trailer /Size is missing or not an integer: %(trailer_size)r",
+                source=__name__,
+                trailer_size=trailer_size,
+            )
+        elif len(self._objects) > trailer_size:
             if self.strict:
                 raise PdfReadError(
                     f"Object count {len(self._objects)} exceeds defined trailer size {trailer_size}"

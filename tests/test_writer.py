@@ -4597,6 +4597,29 @@ def test_unterminated_object__with_incremental_writer():
     assert b[-39:] == b"\nendstream\nendobj\nstartxref\n1240\n%%EOF\n"
 
 
+@pytest.mark.parametrize(
+    ("size", "expected"),
+    [
+        pytest.param(b"", "None", id="missing"),
+        pytest.param(b"/Size null", "NullObject", id="null"),
+        pytest.param(b"/Size /A", "'/A'", id="name"),
+    ],
+)
+def test_clone_reader_document_root__invalid_trailer_size(caplog, size, expected):
+    """A missing or non-integer trailer /Size is reported and ignored while cloning."""
+    source_data = RESOURCE_ROOT.joinpath("toy.pdf").read_bytes()
+    assert source_data.count(b"/Size 8") == 1
+    modified_data = source_data.replace(b"/Size 8", size)
+
+    writer = PdfWriter(clone_from=PdfReader(BytesIO(modified_data)))
+    assert len(writer.pages) == 1
+    assert f"Trailer /Size is missing or not an integer: {expected}" in caplog.messages
+
+    writer = PdfWriter(strict=True)
+    with pytest.raises(expected_exception=PdfReadError, match=r"^Trailer /Size is missing or not an integer: "):
+        writer.clone_reader_document_root(reader=PdfReader(BytesIO(modified_data)))
+
+
 def test_wrong_size_in_incremental_pdf(caplog):
     source_data = RESOURCE_ROOT.joinpath("crazyones.pdf").read_bytes()
     writer = PdfWriter(BytesIO(source_data), incremental=True)
